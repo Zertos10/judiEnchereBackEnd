@@ -1,6 +1,6 @@
-import { Entity, Column, PrimaryGeneratedColumn, JoinColumn, ManyToOne } from 'typeorm';
+import { Entity, Column, PrimaryGeneratedColumn } from 'typeorm';
 
-@Entity()
+@Entity('objet')
 export class ObjetEntity {
 @PrimaryGeneratedColumn()
 id: number;
@@ -14,7 +14,7 @@ description: string;
 @Column('longtext')
 image: string;
 
-@Column('decimal', {precision: 6, scale: 2})
+@Column('decimal', {precision: 9, scale: 2})
 priceInitial: number;
 
 @Column({length: 100})

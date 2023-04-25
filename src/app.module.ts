@@ -3,6 +3,8 @@ import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { ObjetsModule } from './objets/objets.module';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { UsersModule } from './users/users.module';
+import { RolesModule } from './roles/roles.module';
 
 @Module({
   imports: [TypeOrmModule.forRoot({
@@ -11,12 +13,14 @@ import { TypeOrmModule } from '@nestjs/typeorm';
     "port":  3306,
     "username": "root",
     "password": "",
-    "database": "judEnchere",
+    "database": "judenchere",
     "entities": ["dist/**/**.entity{.ts,.js}"],
     "synchronize": true,
     "migrationsRun": false
     }),
-    ObjetsModule],
+    ObjetsModule,
+    UsersModule,
+    RolesModule],
   controllers: [AppController],
   providers: [AppService],
 })
