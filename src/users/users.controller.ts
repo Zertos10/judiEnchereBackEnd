@@ -8,7 +8,7 @@ export class UsersController {
 
     constructor(private service: UsersService) { }
 
-    @UseGuards(AuthGuard('jwt'))
+    @UseGuards(AuthGuard("jwt-admin"))
     @Get()
     getAll(@Param() params) {
         return this.service.getUsers();
@@ -29,7 +29,7 @@ export class UsersController {
         return this.service.updateUser(user);
     }
 
-    @UseGuards(AuthGuard('jwt'))
+    @UseGuards(AuthGuard("jwt-admin"))
     @Delete(':id')
     deleteUser(@Param() params) {
         return this.service.deleteUser(params.id);

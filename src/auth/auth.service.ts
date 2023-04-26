@@ -19,17 +19,22 @@ export class AuthService {
         return result;
       }
     }
-
     return null;
   }
-
-  async generateRefreshToken(userId):  Promise<string>{
-    var refreshToken = randtoken.generate(16);
-    var expirydate =new Date();
-    expirydate.setDate(expirydate.getDate() + 6);
-    await this.usersService.saveorupdateRefreshToken(refreshToken, userId, expirydate);
-    return refreshToken
-  }
+  async validateRole(username: string){
+    const user = await this.usersService.findOne(username);
+    if(user && user.role){
+        return user.role.name;
+    }
+    return "user";
+}
+async generateRefreshToken(userId):  Promise<string>{
+  var refreshToken = randtoken.generate(16);
+  var expirydate =new Date();
+  expirydate.setDate(expirydate.getDate() + 6);
+  await this.usersService.saveorupdateRefreshToken(refreshToken, userId, expirydate);
+  return refreshToken
+}
 
 async login(user: any) {
     const payload = { username: user.email, sub: user.id };

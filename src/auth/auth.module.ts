@@ -7,6 +7,7 @@ import { JwtModule } from '@nestjs/jwt';
 import { jwtConstants } from './constants';
 import { JwtStrategy } from './jwt.strategy';
 import { JwtRefreshTokenStrategy } from './jwt.refreshtoken.strategy';
+import { JwtAdminStrategy } from './jwt.admin.strategy';
 
 @Module({
   imports: [UsersModule, PassportModule,
@@ -14,7 +15,7 @@ import { JwtRefreshTokenStrategy } from './jwt.refreshtoken.strategy';
               secret: jwtConstants.secret,
               signOptions: { expiresIn: '60s' },
             })],
-  providers: [AuthService, LocalStrategy, JwtStrategy, JwtRefreshTokenStrategy],
+  providers: [AuthService, LocalStrategy, JwtStrategy, JwtRefreshTokenStrategy, JwtAdminStrategy],
   exports: [AuthService]
 })
 export class AuthModule {}

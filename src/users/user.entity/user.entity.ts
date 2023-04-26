@@ -1,5 +1,6 @@
+import { EnchereEntity } from 'src/encheres/enchere.entity/enchere.entity';
 import { RoleEntity } from 'src/roles/role.entity/role.entity';
-import { Entity, Column, PrimaryGeneratedColumn, JoinColumn, ManyToOne } from 'typeorm';
+import { Entity, Column, PrimaryGeneratedColumn, JoinColumn, ManyToOne, ManyToMany, JoinTable } from 'typeorm';
 
 @Entity('user')
 export class UserEntity {
@@ -21,6 +22,14 @@ export class UserEntity {
     @ManyToOne(role => RoleEntity, role => role.id)
     @JoinColumn({ name: "role" })
     role: RoleEntity;
+
+    @ManyToMany(() => EnchereEntity)
+    @JoinTable({
+        name: 'enchere_users',
+        joinColumn: { name: 'user_id', referencedColumnName: 'id' },
+        inverseJoinColumn: { name: 'enchere_id', referencedColumnName: 'id' },
+    })
+    encheres: EnchereEntity[];
 
     @Column({nullable:true})
     refreshtoken:string;

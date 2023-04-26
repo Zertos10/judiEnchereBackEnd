@@ -1,5 +1,6 @@
 
-import { Entity, Column, PrimaryGeneratedColumn } from 'typeorm';
+import { UserEntity } from 'src/users/user.entity/user.entity';
+import { Entity, Column, PrimaryGeneratedColumn, ManyToMany, JoinTable } from 'typeorm';
 
 @Entity('enchere')
 export class EnchereEntity {
@@ -17,5 +18,14 @@ export class EnchereEntity {
 
     @Column('decimal', {precision: 9, scale: 2})
     priceCurrent: number;
+
+    @ManyToMany(() => UserEntity)
+    @JoinTable({
+        name: 'enchere_users',
+        joinColumn: { name: 'enchere_id', referencedColumnName: 'id' },
+        inverseJoinColumn: { name: 'user_id', referencedColumnName: 'id' },
+    })
+    users: UserEntity[];
+
 
 }
