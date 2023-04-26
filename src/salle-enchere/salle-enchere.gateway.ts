@@ -1,5 +1,5 @@
 import { Inject, Logger, forwardRef } from '@nestjs/common';
-import { ConnectedSocket, MessageBody, OnGatewayConnection, OnGatewayDisconnect, OnGatewayInit, SubscribeMessage, WebSocketGateway } from '@nestjs/websockets';
+import { ConnectedSocket, MessageBody, OnGatewayConnection, OnGatewayDisconnect, OnGatewayInit, SubscribeMessage, WebSocketGateway, WsResponse } from '@nestjs/websockets';
 import {Server,Socket} from 'socket.io';
 import { SalleEnchereService } from './salle-enchere.service';
 @WebSocketGateway({cors:'*'})
@@ -43,8 +43,8 @@ export class SalleEnchereGateway implements OnGatewayInit, OnGatewayConnection, 
     }
   }
   @SubscribeMessage('addBid')
-  handleAddBid(@ConnectedSocket() client :Socket,@MessageBody() data:{id:number,roomId:number,amount:number}): string {
-    return 'Hello world!';
+  async handleAddBid(@ConnectedSocket() client :Socket,@MessageBody() data:{amount:number}): Promise<WsResponse> {
+    return this.salleEnchereService.addBid(data.amount).then((value)=>{return value}).catch((err)=>{return err})
   }
   getServer():Server{return this.server}
   async checkIfUserIsInRoom(client:Socket){

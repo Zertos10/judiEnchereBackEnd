@@ -17,25 +17,29 @@ export class SalleEnchereService {
     private productShow:ObjetEntity = null;
     private lastBidUser:UserEntity = null;
     private enchereId:number = -1;
+    private status:number = 0;
     //Lors qu'un objet est vendu il est supprimer de la pile product et ajouter à productSell 
-    private productSell:ObjetEntity[];
+    private productSell:ObjetEntity[] = [];
     constructor(@Inject(forwardRef(() => SalleEnchereGateway))private salleEnchereGateway:SalleEnchereGateway,
     @Inject(ObjetsService) private objetService:ObjetsService,
     @Inject(EncheresService) private readonly enchereService:EncheresService,
     @Inject(UsersService) private readonly userService:UsersService){}
 
     //Ajouter la somme enchérie à l'enchère
-    async addBid(id:number,roomId:number,value:number):Promise<string>{
+    async addBid(value:number,id?:number,roomId?:number):Promise<string>{
        return new Promise((resolve,reject)=>{
+        this.logger.debug("addBid"+value)
         if(this.enchereId == -1){
             reject("No auction")
         }
         else{
             this.userService.getUser(id).then((user)=>{
                 this.lastBidUser = user
+                this.logger.debug("EnchereId : "+this.enchereId)
                 this.enchereService.addValue(this.enchereId,value)
-                .then(() => {
-                    this.sendNewBid(value)
+                .then((newValue:number) => {
+                    this.sendNewBid(newValue)
+                    this.logger.debug("Bid added")
                     resolve("Bid added")
                 })
                 .catch((err) => {reject("Bid not added")})
@@ -58,7 +62,7 @@ export class SalleEnchereService {
     }
     //Envoie le gagnant de l'enchère
     async sendWinner(){
-        this.salleEnchereGateway.getServer().to("room").emit("getWinner",{winner:"",product:{},finalBid:0})
+        this.salleEnchereGateway.getServer().to("room").emit("getWinner",{winner:"Amm",product:this.productShow,finalBid:0})
     }
     //Envoie le nouveau produit à toute la salle d'enchère
     async sendNewAuctionAll(){
@@ -89,18 +93,20 @@ export class SalleEnchereService {
         return new Promise<void>((resolve,reject) => {
             let date:Date  = new Date(Date.now());
             this.logger.log("Create Auction : "+this.productShow.name);
+            //Résoudre problème id duplicate
             this.enchereService.createEnchere({
                 timeInitial: "60",
-                priceCurrent: 0,
+                priceCurrent: this.productShow.priceInitial,
                 dateStart:  date.toUTCString(),
+                id:0,
                 time : "0",
-                id : null,
                 objet : this.productShow,
              }).then((enchere:EnchereEntity) => {
                 this.logger.debug(enchere);
                 this.enchereId = enchere.id;
                 this.timer =  Number.parseInt(enchere.timeInitial);
                 this.sendNewAuctionAll()
+                this.auctionManager()
                 resolve()
              }).catch((err) => {this.logger.error(err); reject(err)})     
         })
@@ -111,7 +117,7 @@ export class SalleEnchereService {
                 case 0:
                     this.endAuction()
                     break;
-                case -2:
+                case -1:
                     clearInterval(chrono)
                     this.initTimer(60)
                     break;
@@ -122,24 +128,35 @@ export class SalleEnchereService {
             this.timer--;
         },1000)
     }
-    endAuction(){
-        this.sendEndOfAuction()
-        this.sendWinner()
-        this.productSell.push(this.productShow)
-        if(this.products.length > 0){
-            this.sendNewAuctionAll()
-        }else{
-            this.endSession()
-        }
-    }
-    startSession(){
-        this.getProducts().then((productService) => {
-            this.products = productService;
-            this.productShow = this.products.shift();
-            this.createNewAuction().then(() => {
-                
-            })
+    async endAuction(){
+        return new Promise((resolve,reject) => {
+            this.sendEndOfAuction()
+            this.sendWinner()
+            this.productSell.push(this.productShow)
+            this.logger.debug("Size pool"+ this.products.length)
+            if(this.products.length > 0){
+                this.sendNewAuctionAll()
+                resolve("")
+            }else{
+                this.endSession()
+            }
         })
+        
+    }
+    async startSession(){
+        return new Promise((resolve,reject) => {
+                this.getProducts().then((productService) => {
+                    if(productService.length === 0){
+                        reject("No product")
+                    }
+                    this.products = productService;
+                    this.productShow = this.products.shift();
+                    this.createNewAuction().then(() => {
+                        resolve("Session started")
+                    }).catch((err) => {reject(err)})
+                })
+        })
+        
     }
     //Lors de la fin de l'enchère, met à jours la base de données des produits et met les enchères en attente
     endSession(){

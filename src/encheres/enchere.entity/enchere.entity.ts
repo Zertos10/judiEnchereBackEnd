@@ -6,7 +6,7 @@ import { ObjetEntity } from 'src/objets/objet.entity/objet.entity';
 @Entity('enchere')
 export class EnchereEntity {
     @PrimaryGeneratedColumn()
-    id: number;
+    id?: number;
 
     @Column()
     dateStart: string;

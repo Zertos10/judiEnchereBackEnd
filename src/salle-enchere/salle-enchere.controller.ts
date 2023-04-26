@@ -20,12 +20,11 @@ export class SalleEnchereController {
     //Commence une session d'enchère
     @Get('session/start')
     async startSession(){
-        this.logger.debug("Session start");
-        this.salleEnchereService.createNewAuction().then(()=>{
-            return "Session start"
-        }).catch((err)=> {return err})
+        this.salleEnchereService.startSession().then((value)=>{
+            return value;
+        })
     }
     //Termine une enchère en cours et pass à la suivante
-    @Get('end')
+    @Get('session/end')
     async endAuction(){}
 }
