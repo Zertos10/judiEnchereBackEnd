@@ -19,12 +19,15 @@ export class EncheresService {
     }
 
      async createEnchere(enchere: EnchereEntity) {
-        this.encheresRepository.save(enchere)
+       return await this.encheresRepository.save(enchere)
     }
 
 
     async updateEnchere(enchere: EnchereEntity) {
         this.encheresRepository.save(enchere)
+    }
+    async addValue(id:number,value: number){
+       return await this.encheresRepository.update(id,{priceCurrent : value})
     }
 
     async deleteEnchere(enchere: EnchereEntity) {

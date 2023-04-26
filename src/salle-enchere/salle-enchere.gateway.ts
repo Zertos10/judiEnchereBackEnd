@@ -1,11 +1,11 @@
-import { Logger } from '@nestjs/common';
+import { Inject, Logger, forwardRef } from '@nestjs/common';
 import { ConnectedSocket, MessageBody, OnGatewayConnection, OnGatewayDisconnect, OnGatewayInit, SubscribeMessage, WebSocketGateway } from '@nestjs/websockets';
 import {Server,Socket} from 'socket.io';
 import { SalleEnchereService } from './salle-enchere.service';
-@WebSocketGateway({namespace: 'salle-enchere',cors:'*'})
+@WebSocketGateway({cors:'*'})
 export class SalleEnchereGateway implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect{
-  constructor(){}
-  private logger:Logger = new Logger("SalleEnchereGateway")
+  constructor(@Inject(forwardRef(() => SalleEnchereService)) private salleEnchereService:SalleEnchereService){}
+  private readonly logger:Logger = new Logger("SalleEnchereGateway")
   private server:Server;
   afterInit(server: Server) {
     this.server = server;
@@ -20,21 +20,37 @@ export class SalleEnchereGateway implements OnGatewayInit, OnGatewayConnection, 
   //Ajouter Auth() pour vérifier si l'utilisateur est connecté ou non et n'a pas déja rejoint la room
   @SubscribeMessage('joinRoom')
   handleJoinRoom(@ConnectedSocket() client :Socket,@MessageBody() data:{id:number,roomId:number}): string {
-    this.logger.log("Client joined room : "+client.id)
-    this.server.to("room").fetchSockets().then((sockets)=>{sockets.forEach((socket)=>{console.log(socket.id)})})
-    client.join("room"/**A remplacer par room + roomId */);
-   // this.salleEnchereService.sendProductAuction(client)
-    return 'Hello world!';
+    if(!this.checkIfUserIsInRoom(client)){
+      return "User already in room"
+    }
+    else{
+      client.join("room"/**A remplacer par room + roomId */);
+      this.logger.log("Client joined room : "+client.id)
+      this.salleEnchereService.sendProductAuction(client)
+      return 'User joined room';
+    }
   }
   //Ajouter Auth() pour vérifier si l'utilisateur est connecté ou non et a déja rejoint la room
   @SubscribeMessage("leaveRoom")
   handleLeaveRoom(@ConnectedSocket() client :Socket,@MessageBody() data:{id:number,roomId:number}): string {
-    client.leave('room');
-    return "Hello world!"
+    if(!this.checkIfUserIsInRoom(client)){
+      return "User not in room"
+    }
+    else{
+      client.leave("room"/**A remplacer par room + roomId */);
+      this.logger.log("Client left room : "+client.id)
+      return 'User left room';
+    }
   }
   @SubscribeMessage('addBid')
   handleAddBid(@ConnectedSocket() client :Socket,@MessageBody() data:{id:number,roomId:number,amount:number}): string {
     return 'Hello world!';
   }
   getServer():Server{return this.server}
+  async checkIfUserIsInRoom(client:Socket){
+   return this.server.to('room').fetchSockets().then((clients) => {
+      return  clients.some((clientA ) => clientA.id === client.id)
+      
+    })
+  }
 }
