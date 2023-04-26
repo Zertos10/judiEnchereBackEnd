@@ -6,6 +6,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { UsersModule } from './users/users.module';
 import { RolesModule } from './roles/roles.module';
 import { EncheresModule } from './encheres/encheres.module';
+import { AuthModule } from './auth/auth.module';
 
 @Module({
   imports: [TypeOrmModule.forRoot({
@@ -22,7 +23,8 @@ import { EncheresModule } from './encheres/encheres.module';
     ObjetsModule,
     UsersModule,
     RolesModule,
-    EncheresModule],
+    EncheresModule,
+    AuthModule],
   controllers: [AppController],
   providers: [AppService],
 })
