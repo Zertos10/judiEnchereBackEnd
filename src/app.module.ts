@@ -5,6 +5,7 @@ import { ObjetsModule } from './objets/objets.module';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { UsersModule } from './users/users.module';
 import { RolesModule } from './roles/roles.module';
+import { EncheresModule } from './encheres/encheres.module';
 
 @Module({
   imports: [TypeOrmModule.forRoot({
@@ -20,7 +21,8 @@ import { RolesModule } from './roles/roles.module';
     }),
     ObjetsModule,
     UsersModule,
-    RolesModule],
+    RolesModule,
+    EncheresModule],
   controllers: [AppController],
   providers: [AppService],
 })
