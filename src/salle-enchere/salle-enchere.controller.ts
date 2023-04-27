@@ -1,5 +1,6 @@
-import { Controller, Get, Logger } from '@nestjs/common';
+import { Controller, Get, Logger, UseGuards } from '@nestjs/common';
 import { SalleEnchereService } from './salle-enchere.service';
+import { AuthGuard } from '@nestjs/passport';
 
 @Controller('salle-enchere')
 export class SalleEnchereController {
@@ -18,6 +19,7 @@ export class SalleEnchereController {
 
     }
     //Commence une session d'enchère
+    @UseGuards(AuthGuard('jwt-admin'))
     @Get('session/start')
     async startSession(){
         this.salleEnchereService.startSession().then((value)=>{
@@ -25,6 +27,7 @@ export class SalleEnchereController {
         })
     }
     //Termine une enchère en cours et pass à la suivante
+    @UseGuards(AuthGuard('jwt-admin'))
     @Get('session/end')
     async endAuction(){}
 }

@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { EnchereEntity } from './enchere.entity/enchere.entity';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { QueryFailedError, Repository } from 'typeorm';
 
 @Injectable()
 export class EncheresService {
@@ -20,7 +20,41 @@ export class EncheresService {
     }
 
      async createEnchere(enchere: EnchereEntity) {
-       return await this.encheresRepository.save(enchere)
+        return new Promise(async (resolve,reject)=>{
+            try{
+                resolve(await this.encheresRepository.save(enchere))
+            }catch(error){
+                if(error.code === "ER_DUP_ENTRY"){
+                    reject("ER_DUP_ENTRY")
+                }
+                this.logger.error(error)
+                reject(error.code)
+            }
+        })
+       
+    }
+    async createEnchereC(enchere: EnchereEntity) {
+        return new Promise(async (resolve,reject)=>{
+            try{
+                 resolve(await this.encheresRepository.createQueryBuilder()
+                .insert()
+                .into('enchere')
+                .values([
+                    { 
+                    timeInitial: enchere.timeInitial,
+                    priceCurrent: enchere.priceCurrent,
+                    dateStart:  enchere.dateStart,
+                    time : enchere.time,
+                    users : enchere.users,
+                    objet : enchere.objet,
+                }
+                ])
+                .execute())
+            }catch(error){
+                
+            }
+        })
+        
     }
 
 
@@ -31,7 +65,6 @@ export class EncheresService {
         return new Promise(async (resolve,reject)=>{
            const currentPrice =(await this.encheresRepository.findOneBy({id:  id})).priceCurrent
            const newPrice = (Number(currentPrice) + 1)
-           this.logger.log("newPrice : "+currentPrice + " + "+1+" = "+newPrice.valueOf())
             this.encheresRepository.update(id,{priceCurrent : newPrice.valueOf()})
             .then(()=>resolve(newPrice))
             .catch((error)=>reject(error))

@@ -1,7 +1,8 @@
-import { Inject, Logger, forwardRef } from '@nestjs/common';
+import { Inject, Logger, UseGuards, forwardRef } from '@nestjs/common';
 import { ConnectedSocket, MessageBody, OnGatewayConnection, OnGatewayDisconnect, OnGatewayInit, SubscribeMessage, WebSocketGateway, WsResponse } from '@nestjs/websockets';
 import {Server,Socket} from 'socket.io';
 import { SalleEnchereService } from './salle-enchere.service';
+import { AuthGuard } from '@nestjs/passport';
 @WebSocketGateway({cors:'*'})
 export class SalleEnchereGateway implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect{
   constructor(@Inject(forwardRef(() => SalleEnchereService)) private salleEnchereService:SalleEnchereService){}
@@ -18,6 +19,7 @@ export class SalleEnchereGateway implements OnGatewayInit, OnGatewayConnection, 
     this.logger.log("Client disconnected : "+client.id)
   }
   //Ajouter Auth() pour vérifier si l'utilisateur est connecté ou non et n'a pas déja rejoint la room
+
   @SubscribeMessage('joinRoom')
   handleJoinRoom(@ConnectedSocket() client :Socket,@MessageBody() data:{id:number,roomId:number}): string {
     if(!this.checkIfUserIsInRoom(client)){
@@ -42,6 +44,7 @@ export class SalleEnchereGateway implements OnGatewayInit, OnGatewayConnection, 
       return 'User left room';
     }
   }
+  @UseGuards(AuthGuard('jwt'))
   @SubscribeMessage('addBid')
   async handleAddBid(@ConnectedSocket() client :Socket,@MessageBody() data:{amount:number}): Promise<WsResponse> {
     return this.salleEnchereService.addBid(data.amount).then((value)=>{return value}).catch((err)=>{return err})

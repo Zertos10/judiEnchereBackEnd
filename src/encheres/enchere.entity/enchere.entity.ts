@@ -5,8 +5,8 @@ import { ObjetEntity } from 'src/objets/objet.entity/objet.entity';
 
 @Entity('enchere')
 export class EnchereEntity {
-    @PrimaryGeneratedColumn()
-    id?: number;
+    @PrimaryGeneratedColumn('increment')
+    id: number;
 
     @Column()
     dateStart: string;
@@ -27,7 +27,6 @@ export class EnchereEntity {
         inverseJoinColumn: { name: 'user_id', referencedColumnName: 'id' },
     })
     users: UserEntity[];
-
 
     @OneToOne(()=> ObjetEntity)
     @JoinColumn()
