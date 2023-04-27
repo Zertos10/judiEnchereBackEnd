@@ -1,10 +1,11 @@
 
 import { UserEntity } from 'src/users/user.entity/user.entity';
-import { Entity, Column, PrimaryGeneratedColumn, ManyToMany, JoinTable } from 'typeorm';
+import { Entity, Column, PrimaryGeneratedColumn, ManyToMany, JoinTable, JoinColumn, OneToOne } from 'typeorm';
+import { ObjetEntity } from 'src/objets/objet.entity/objet.entity';
 
 @Entity('enchere')
 export class EnchereEntity {
-    @PrimaryGeneratedColumn()
+    @PrimaryGeneratedColumn('increment')
     id: number;
 
     @Column()
@@ -27,5 +28,8 @@ export class EnchereEntity {
     })
     users: UserEntity[];
 
-
+    @OneToOne(()=> ObjetEntity)
+    @JoinColumn()
+    objet: ObjetEntity;
+    
 }

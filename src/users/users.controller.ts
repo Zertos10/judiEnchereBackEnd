@@ -8,7 +8,6 @@ export class UsersController {
 
     constructor(private service: UsersService) { }
 
-    @UseGuards(AuthGuard("jwt-admin"))
     @Get()
     getAll(@Param() params) {
         return this.service.getUsers();

@@ -7,6 +7,7 @@ import { UsersModule } from './users/users.module';
 import { RolesModule } from './roles/roles.module';
 import { EncheresModule } from './encheres/encheres.module';
 import { AuthModule } from './auth/auth.module';
+import { SalleEnchereModule } from './salle-enchere/salle-enchere.module';
 
 @Module({
   imports: [TypeOrmModule.forRoot({
@@ -24,7 +25,9 @@ import { AuthModule } from './auth/auth.module';
     UsersModule,
     RolesModule,
     EncheresModule,
-    AuthModule],
+    AuthModule,
+    SalleEnchereModule
+    ],
   controllers: [AppController],
   providers: [AppService],
 })
