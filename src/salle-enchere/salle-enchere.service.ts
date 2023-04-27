@@ -26,7 +26,7 @@ export class SalleEnchereService {
     @Inject(UsersService) private readonly userService:UsersService){}
 
     //Ajouter la somme enchérie à l'enchère
-    async addBid(value:number,id?:number,roomId?:number):Promise<string>{
+    async addBid(value:number,idUser?:number,roomId?:number):Promise<string>{
        return new Promise((resolve,reject)=>{
         if(this.status = 2) reject("Auction ended") 
         this.logger.debug("addBid"+value)
@@ -34,7 +34,7 @@ export class SalleEnchereService {
             reject("No auction")
         }
         else{
-            this.userService.getUser(id).then((user)=>{
+            this.userService.getUser(idUser).then((user)=>{
                 this.lastBidUser = user
                 this.logger.debug("EnchereId : "+this.enchereId)
                 this.enchereService.addValue(this.enchereId,value)
@@ -63,13 +63,11 @@ export class SalleEnchereService {
     }
     //Envoie le gagnant de l'enchère
     async sendWinner(){
-        this.salleEnchereGateway.getServer().to("room").emit("getWinner",{winner:"Amm",product:this.productShow,
-        finalBid:( this.enchereService.getEnchere(this.enchereId)).then((enchere:EnchereEntity) => {
-            if(enchere){
-                return enchere.priceCurrent
-            }
-        })
-    .catch((err) => {this.logger.error(err) ; return 0})})
+        this.logger.debug("enchere: "+ this.enchereId)
+        const price = await this.enchereService.getCurrency(this.enchereId).then((enchere:Number) => {this.logger.debug("enchere : "+enchere); return enchere}).catch((err) => {this.logger.error(err); return 0})
+        this.logger.debug("sendWinner : "+price)
+        this.salleEnchereGateway.getServer().to("room").emit("getWinner",{winner:(this.lastBidUser)? this.lastBidUser.lastname +" "+ this.lastBidUser.firstname: "unknown",product:this.productShow,
+        finalBid:price})
     }
     //Envoie le nouveau produit à toute la salle d'enchère
     async sendNewAuctionAll(){
@@ -129,7 +127,8 @@ export class SalleEnchereService {
             }
             
         })
-    }
+        }
+        //Gère le temps de l'enchère
     async auctionManager(){
         let chrono =setInterval(() =>{
             switch(this.timer){

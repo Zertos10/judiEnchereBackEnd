@@ -21,27 +21,29 @@ export class SalleEnchereGateway implements OnGatewayInit, OnGatewayConnection, 
   //Ajouter Auth() pour vérifier si l'utilisateur est connecté ou non et n'a pas déja rejoint la room
 
   @SubscribeMessage('joinRoom')
-  handleJoinRoom(@ConnectedSocket() client :Socket,@MessageBody() data:{id:number,roomId:number}): string {
-    if(!this.checkIfUserIsInRoom(client)){
-      return "User already in room"
+  async handleJoinRoom(@ConnectedSocket() client :Socket,@MessageBody() data:{id:number}): Promise<WsResponse<string>> {
+    const checkUserIsInroom =  await this.checkIfUserIsInRoom(client);
+    if(checkUserIsInroom){
+      return {event:"error",data:"User already in room"}
     }
     else{
       client.join("room"/**A remplacer par room + roomId */);
       this.logger.log("Client joined room : "+client.id)
       this.salleEnchereService.sendProductAuction(client)
-      return 'User joined room';
+      return {event:"success",data:"User joined room"}
     }
   }
   //Ajouter Auth() pour vérifier si l'utilisateur est connecté ou non et a déja rejoint la room
   @SubscribeMessage("leaveRoom")
-  handleLeaveRoom(@ConnectedSocket() client :Socket,@MessageBody() data:{id:number,roomId:number}): string {
-    if(!this.checkIfUserIsInRoom(client)){
-      return "User not in room"
-    }
-    else{
+  async handleLeaveRoom(@ConnectedSocket() client :Socket): Promise<WsResponse<string>>{
+    const checkUserIsInroom = await this.checkIfUserIsInRoom(client)
+    if(checkUserIsInroom){
       client.leave("room"/**A remplacer par room + roomId */);
       this.logger.log("Client left room : "+client.id)
-      return 'User left room';
+      return {event:"success",data:"User left room"}
+    }
+    else{
+      return {event:"error",data:"User not in room"}
     }
   }
   @UseGuards(AuthGuard('jwt'))
@@ -50,10 +52,9 @@ export class SalleEnchereGateway implements OnGatewayInit, OnGatewayConnection, 
     return this.salleEnchereService.addBid(data.amount).then((value)=>{return value}).catch((err)=>{return err})
   }
   getServer():Server{return this.server}
-  async checkIfUserIsInRoom(client:Socket){
-   return this.server.to('room').fetchSockets().then((clients) => {
-      return  clients.some((clientA ) => clientA.id === client.id)
-      
-    })
+  async checkIfUserIsInRoom(client:Socket):Promise<boolean>{
+    return this.server.to('room').fetchSockets().then((clients) => {
+      return clients.some((clientA) => clientA.id === client.id);
+    });
   }
 }

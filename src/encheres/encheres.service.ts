@@ -18,6 +18,11 @@ export class EncheresService {
             where: [{ "id": _id }]
         })[0];
     }
+    async getCurrency(id: number): Promise<number> {
+        return await this.encheresRepository.findOneBy({ id: id})
+        .then((enchere)=>{return enchere.priceCurrent})
+        .catch((error)=>{return error});
+    }
 
      async createEnchere(enchere: EnchereEntity) {
         return new Promise(async (resolve,reject)=>{
@@ -56,8 +61,6 @@ export class EncheresService {
         })
         
     }
-
-
     async updateEnchere(enchere: EnchereEntity) {
         this.encheresRepository.save(enchere)
     }
@@ -69,7 +72,19 @@ export class EncheresService {
             .then(()=>resolve(newPrice))
             .catch((error)=>reject(error))
         })
-       
+    }
+    async deleteAll(){
+        return new Promise(async (resolve)=>{
+            try{
+                const ids = await this.encheresRepository.query("SELECT id FROM enchere").then((ids)=>{return ids})
+                this.logger.debug(JSON.stringify(ids))
+                this.encheresRepository.delete(ids)
+                .then(()=>resolve("Encheres deleted"))
+            }catch(error){
+                resolve("Encheres not deleted")
+            }
+
+        })
     }
 
     async deleteEnchere(enchere: EnchereEntity) {
