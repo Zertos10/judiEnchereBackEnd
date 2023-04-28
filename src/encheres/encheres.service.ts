@@ -67,7 +67,7 @@ export class EncheresService {
     async addValue(id:number,value: number){
         return new Promise(async (resolve,reject)=>{
            const currentPrice =(await this.encheresRepository.findOneBy({id:  id})).priceCurrent
-           const newPrice = (Number(currentPrice) + 1)
+           const newPrice = (Number(currentPrice) + value)
             this.encheresRepository.update(id,{priceCurrent : newPrice.valueOf()})
             .then(()=>resolve(newPrice))
             .catch((error)=>reject(error))

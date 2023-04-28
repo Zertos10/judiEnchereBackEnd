@@ -30,6 +30,7 @@ export class SalleEnchereService {
        return new Promise((resolve,reject)=>{
         if(this.status = 2) reject("Auction ended") 
         this.logger.debug("addBid"+value)
+        if(value <=0) reject("Bid must be greater than 0")
         if(this.enchereId == -1){
             reject("No auction")
         }
