@@ -46,7 +46,6 @@ export class SalleEnchereGateway implements OnGatewayInit, OnGatewayConnection, 
       return {event:"error",data:"User not in room"}
     }
   }
-  @UseGuards(AuthGuard('jwt'))
   @SubscribeMessage('addBid')
   async handleAddBid(@ConnectedSocket() client :Socket,@MessageBody() data:{amount:number}): Promise<WsResponse> {
     return this.salleEnchereService.addBid(data.amount).then((value)=>{return value}).catch((err)=>{return err})
