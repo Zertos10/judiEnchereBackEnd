@@ -67,7 +67,7 @@ export class SalleEnchereService {
         this.logger.debug("enchere: "+ this.enchereId)
         const price = await this.enchereService.getCurrency(this.enchereId).then((enchere:Number) => {this.logger.debug("enchere : "+enchere); return enchere}).catch((err) => {this.logger.error(err); return 0})
         this.logger.debug("sendWinner : "+price)
-        this.salleEnchereGateway.getServer().to("room").emit("getWinner",{winner:(this.lastBidUser)? this.lastBidUser.lastname +" "+ this.lastBidUser.firstname: "unknown",product:this.productShow,
+        this.salleEnchereGateway.getServer().to("room").emit("getWinner",{winner:(this.lastBidUser)? this.lastBidUser.lastname +" "+ this.lastBidUser.firstname: "unknown",product:this.productSell[this.productSell.length-1],
         finalBid:price})
     }
     //Envoie le nouveau produit à toute la salle d'enchère
