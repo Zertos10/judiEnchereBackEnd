@@ -46,13 +46,10 @@ export class EncheresService {
                 .into('enchere')
                 .values([
                     { 
-                    timeInitial: enchere.timeInitial,
+                    initialTime: enchere.initialTime,
                     priceCurrent: enchere.priceCurrent,
                     dateStart:  enchere.dateStart,
-                    time : enchere.time,
-                    users : enchere.users,
-                    objet : enchere.objet,
-                }
+                    }
                 ])
                 .execute())
             }catch(error){

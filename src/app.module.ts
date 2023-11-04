@@ -8,6 +8,8 @@ import { RolesModule } from './roles/roles.module';
 import { EncheresModule } from './encheres/encheres.module';
 import { AuthModule } from './auth/auth.module';
 import { SalleEnchereModule } from './salle-enchere/salle-enchere.module';
+import { PaymentsModule } from './payments/payments.module';
+import { AuctionHistoryModule } from './auction-history/auction-history.module';
 
 @Module({
   imports: [TypeOrmModule.forRoot({
@@ -16,7 +18,7 @@ import { SalleEnchereModule } from './salle-enchere/salle-enchere.module';
     "port":  3306,
     "username": "root",
     "password": "",
-    "database": "judenchere",
+    "database": "judenchere3",
     "entities": ["dist/**/**.entity{.ts,.js}"],
     "synchronize": true,
     "migrationsRun": false
@@ -26,7 +28,9 @@ import { SalleEnchereModule } from './salle-enchere/salle-enchere.module';
     RolesModule,
     EncheresModule,
     AuthModule,
-    SalleEnchereModule
+    SalleEnchereModule,
+    PaymentsModule,
+    AuctionHistoryModule,
     ],
   controllers: [AppController],
   providers: [AppService],

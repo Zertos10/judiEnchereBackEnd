@@ -58,6 +58,9 @@ export class UsersService {
         refreshtokenexpires){
         await this.usersRepository.update(id,{refreshtoken:refreshToken, refreshtokenexpires});
     }
+    async getHistoryPayment(){
+
+    }
 
 
 

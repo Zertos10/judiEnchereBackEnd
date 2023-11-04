@@ -102,13 +102,12 @@ export class SalleEnchereService {
             //Résoudre problème id duplicate
             try{
                 this.enchereService.createEnchere({
-                    timeInitial: "30",
-                    priceCurrent: this.productShow.priceInitial,
+                    initialTime: "30",
+                    priceCurrent: this.productShow.startingPrice,
                     dateStart:  date.toUTCString(),
                     id:null,
-                    time : "0",
-                    users : [],
-                    objet : this.productShow,
+                    user : this.lastBidUser,
+                    objet : []
                  }).then((enchere:EnchereEntity) => {
                     this.logger.debug(enchere);
                     this.enchereId = enchere.id;

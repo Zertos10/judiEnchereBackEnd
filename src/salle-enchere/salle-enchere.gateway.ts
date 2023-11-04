@@ -1,8 +1,7 @@
-import { Inject, Logger, UseGuards, forwardRef } from '@nestjs/common';
+import { Inject, Logger, forwardRef } from '@nestjs/common';
 import { ConnectedSocket, MessageBody, OnGatewayConnection, OnGatewayDisconnect, OnGatewayInit, SubscribeMessage, WebSocketGateway, WsResponse } from '@nestjs/websockets';
 import {Server,Socket} from 'socket.io';
 import { SalleEnchereService } from './salle-enchere.service';
-import { AuthGuard } from '@nestjs/passport';
 @WebSocketGateway({cors:'*'})
 export class SalleEnchereGateway implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect{
   constructor(@Inject(forwardRef(() => SalleEnchereService)) private salleEnchereService:SalleEnchereService){}
