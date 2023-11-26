@@ -7,6 +7,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 @Module({
   imports : [TypeOrmModule.forFeature([AuctionHistoryEntity])],
   controllers: [AuctionHistoryController],
-  providers: [AuctionHistoryService]
+  providers: [AuctionHistoryService],
+  exports : [AuctionHistoryService]
 })
 export class AuctionHistoryModule {}

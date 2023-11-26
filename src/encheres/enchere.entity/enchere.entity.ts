@@ -25,5 +25,5 @@ export class EnchereEntity {
     user: UserEntity;
     @ManyToMany(() => ObjetEntity, objet => objet.idObject)
     @JoinTable()
-    objet: ObjetEntity[];
+    objets: ObjetEntity[];
 }

@@ -1,190 +1,132 @@
-import { Inject, Injectable, Logger, forwardRef } from '@nestjs/common';
-import { SalleEnchereGateway } from './salle-enchere.gateway';
-import { Socket } from 'socket.io';
-import { ObjetsService } from 'src/objets/objets.service';
+import {  Inject, Injectable, Logger, forwardRef } from '@nestjs/common';
 import { EncheresService } from 'src/encheres/encheres.service';
 import { EnchereEntity } from 'src/encheres/enchere.entity/enchere.entity';
-import { ObjetEntity } from 'src/objets/objet.entity/objet.entity';
-import { UserEntity } from 'src/users/user.entity/user.entity';
-import { UsersService } from 'src/users/users.service';
+import { Auction } from './auction/auction';
+import { Socket } from 'socket.io';
+import { SalleEnchereGateway } from './salle-enchere.gateway';
+import { AuctionService } from './auction/auction/auction.service';
+import { AuctionError } from './auction-enum';
 
 @Injectable()
 export class SalleEnchereService {
-    private logger:Logger = new Logger("SalleEnchereService");
+    private readonly logger:Logger = new Logger("SalleEnchereService")
+    private currentAuction:Auction|undefined = undefined;
+    private sessionEnchere:EnchereEntity|undefined = undefined;
+    private productsId:number[] = []
     private timer:number = 0;
-    //Remplacer par le produitRepository
-    private products:ObjetEntity[] = [];
-    private productShow:ObjetEntity = null;
-    private lastBidUser:UserEntity = null;
-    private enchereId:number = -1;
-    private status:number = 0;
-    //Lors qu'un objet est vendu il est supprimer de la pile product et ajouter à productSell 
-    private productSell:ObjetEntity[] = [];
-    constructor(@Inject(forwardRef(() => SalleEnchereGateway))private salleEnchereGateway:SalleEnchereGateway,
-    @Inject(ObjetsService) private objetService:ObjetsService,
-    @Inject(EncheresService) private readonly enchereService:EncheresService,
-    @Inject(UsersService) private readonly userService:UsersService){}
-
-    //Ajouter la somme enchérie à l'enchère
-    async addBid(value:number,idUser?:number,roomId?:number):Promise<string>{
-       return new Promise((resolve,reject)=>{
-        if(this.status = 2) reject("Auction ended") 
-        this.logger.debug("addBid"+value)
-        if(value <=0) reject("Bid must be greater than 0")
-        if(this.enchereId == -1){
-            reject("No auction")
-        }
-        else{
-            this.userService.getUser(idUser).then((user)=>{
-                this.lastBidUser = user
-                this.logger.debug("EnchereId : "+this.enchereId)
-                this.enchereService.addValue(this.enchereId,value)
-                .then((newValue:number) => {
-                    this.sendNewBid(newValue)
-                    this.logger.debug("Bid added")
-                    resolve("Bid added")
-                })
-                .catch((err) => {reject("Bid not added")})
-            })
-            .catch((err) => {reject("User not found")})
-       }
-    })
+    constructor(
+    @Inject(forwardRef(() => SalleEnchereGateway)) private salleEnchereGateway:SalleEnchereGateway,
+    @Inject(forwardRef(() => EncheresService))private enchereService:EncheresService,
+    @Inject(forwardRef(() => AuctionService)) private auctionService:AuctionService,
+    ){
     }
-    //Envoie le nouveau prix de l'enchère une fois que le bid est enregistré dans la base de données
-    sendNewBid(current:number){
-       return this.salleEnchereGateway.getServer().to("room").emit("newBid",current)
-    }
-    //Envoie le temps restant de l'enchère
-    async sendTimeLeft(){
-        this.salleEnchereGateway.getServer().to("room").emit("timeLeft",this.timer)
-    }
-    //Envoie la fin de l'enchère
-    sendEndOfAuction(){
-        this.salleEnchereGateway.getServer().to("room").emit("endOfAuction",true);
-    }
-    //Envoie le gagnant de l'enchère
-    async sendWinner(){
-        this.logger.debug("enchere: "+ this.enchereId)
-        const price = await this.enchereService.getCurrency(this.enchereId).then((enchere:Number) => {this.logger.debug("enchere : "+enchere); return enchere}).catch((err) => {this.logger.error(err); return 0})
-        this.logger.debug("sendWinner : "+price)
-        this.salleEnchereGateway.getServer().to("room").emit("getWinner",{winner:(this.lastBidUser)? this.lastBidUser.lastname +" "+ this.lastBidUser.firstname: "unknown",product:this.productShow,
-        finalBid:price})
-    }
-    //Envoie le nouveau produit à toute la salle d'enchère
-    async sendNewAuctionAll(){
-        this.salleEnchereGateway.getServer().to("room").emit("getProduct",this.productShow)
-    }
-    //Envoie le produit à la personne qui rejoint la room
-    async sendProductAuction(client:Socket){
-        if(this.enchereId === -1){
-            return "No auction"
-        }
-        else{
-            client.emit("getProduct",this.productShow)
-        }
-    }
-    //Initialise le temps de l'enchère à chaque nouveau produit
-    initTimer(initTime:number){
-        this.timer = initTime;
-    }
-    //Obtiens la liste de produit mis en vente
-    async getProducts(){
-        this.logger.debug("getProduct")
-       return this.objetService.getObjets().then((productService) => {
-            return productService;
-        }).catch((err) => {this.logger.error(err) ; return null})
-    }
-    //Crée une nouvelle enchère dans la base de données avec le nouveau produit
-    async createNewAuction(){
-        return new Promise<void>((resolve,reject) => {
-            let date:Date  = new Date(Date.now());
-            this.logger.log("Create Auction : "+this.productShow.name);
-            //Résoudre problème id duplicate
-            try{
-                this.enchereService.createEnchere({
-                    initialTime: "30",
-                    priceCurrent: this.productShow.startingPrice,
-                    dateStart:  date.toUTCString(),
-                    id:null,
-                    user : this.lastBidUser,
-                    objet : []
-                 }).then((enchere:EnchereEntity) => {
-                    this.logger.debug(enchere);
-                    this.enchereId = enchere.id;
-                    this.initTimer(30)
-                    this.sendNewAuctionAll()
-                    this.auctionManager()
-                    resolve()
-                 }).catch((err) => {
-                    if(err = "ER_DUP_ENTRY"){
-                        this.logger.error("Duplicate entry")
-                        this.endAuction()
-                    }else{
-                        this.logger.error(err); 
-                    }    
-                })     
-            }catch(err){
+    /**
+     *  Ouvre la session d'enchère permettant aux utilisateurs de rejoindre la room
+     *  @param idEnchere Id de l'enchère
+     */
+    public async launchSession(idEnchere:number){
+       return this.enchereService.getEnchere(idEnchere).then((value)=>{
+            this.logger.verbose(value.id)
+            if(value.objets.length === 0){
+                this.logger.error("error : "+AuctionError.AUCTION_PRODUCT_EMPTY)
+                return Promise.reject(AuctionError.AUCTION_PRODUCT_EMPTY)
             }
-            
+            this.productsId = value.objets.map((objet)=>{return objet.idObject})
+            this.logger.verbose(JSON.stringify(this.productsId))
+            this.sessionEnchere = value
+            this.logger.log("Session "+this.sessionEnchere.id+" launched")
+            return Promise.resolve(value)
+        }).catch((error)=>{
+            this.logger.error("error : "+error)
+            return Promise.reject(AuctionError.AUCTION_NOT_FOUND)
         })
-        }
-        //Gère le temps de l'enchère
-    async auctionManager(){
-        let chrono =setInterval(() =>{
-            switch(this.timer){
-                case 0:
-                    this.sendEndOfAuction()
-                    break;
-                case -1:
-                    this.endAuction()
-                    this.logger.log("End of auction")
-                    clearInterval(chrono)
-                    break;
-                default:
-                    this.sendTimeLeft()
-                    break;
-            }
-            this.timer--;
-        },1000)
-        return chrono
     }
-    async endAuction(){
-        return new Promise((resolve,reject) => {
-            this.sendWinner()
-
-            if(this.products.length > 0){
-                this.productSell.push(this.productShow)
-                this.productShow = this.products.shift();
-                this.logger.debug(JSON.stringify(this.productShow))
-                this.createNewAuction().then(() => {
-                    resolve("Auction created")
-                })
-                .catch((err) => {})
-            }else{
+    /**
+     * Lance la session et envoie le premier objet en enchère
+     */
+    public async startSession(){
+        if(this.sessionEnchere === undefined){
+            this.logger.error("error : "+AuctionError.AUCTION_SESSION_NOT_FOUND)
+            return AuctionError.AUCTION_SESSION_NOT_FOUND
+        }
+        else{
+            this.nextAuction()
+            this.salleEnchereGateway.getServer().emit("session",{id:this.sessionEnchere.id,notification:'started session'})
+            return true
+        }
+        
+    }
+    /**
+     * Envoie le prochain objet en enchère
+     */	
+    public async nextAuction(){
+        if(this.productsId.length === 0 || this.sessionEnchere.id < 0){
+            if(this.productsId.length === 0){
                 this.endSession()
+                this.logger.error("error : "+AuctionError.AUCTION_PRODUCT_EMPTY)
+                return AuctionError.AUCTION_PRODUCT_EMPTY}
+            else if(this.sessionEnchere.id < 0){
+                this.endSession()
+                return AuctionError.AUCTION_SESSION_NOT_FOUND}
+        }
+        else{
+            this.currentAuction = this.auctionService.createAuction(this.sessionEnchere,this.productsId[0])
+            this.timer = Number(this.sessionEnchere.initialTime)
+            this.salleEnchereGateway.getServer().emit("getProduct",this.currentAuction.getProduct)
+            // this.logger.verbose(JSON.stringify(this.currentAuction.getProduct))
+            console.log(this.currentAuction.getProduct)
+            this.productsId.shift()
+            this.auctionTimer()
+            
+        }
+    }
+    public joinRoom(sessionId:number,client:Socket){
+        if(sessionId===this.sessionEnchere.id){
+            client.emit("product",this.currentAuction.getProduct)
+            return true
+        }else{
+            return false
+        }
+    }
+    /**
+     * Phase de transition entre deux enchères
+     */
+    public async transitonAuction(){
+        let transitionTime = 10;
+        const transitionRef =setInterval(()=>{
+            this.salleEnchereGateway.getServer().emit("timeLeft",transitionTime)
+            transitionTime--;
+            if(transitionTime == 0){
+                clearInterval(transitionRef)
+                this.nextAuction()
             }
-        })
-        
+        },1000)
     }
-    async startSession(){
-        return new Promise((resolve,reject) => {
-                this.getProducts().then((productService) => {
-                    if(productService.length === 0){
-                        reject("No product")
-                    }
-                    this.logger.debug("Size pool"+ productService.length)
-                    this.products = productService;
-                    this.productShow = this.products.shift();
-                    this.createNewAuction().then(() => {
-                        resolve("Session started")
-                    }).catch((err) => {reject(err)})
-                })
-        })
-        
+    /**
+     * Termine l'enchère et envoie le gagnant de l'enchère
+     */
+    public async endAuction(){
+        this.salleEnchereGateway.getServer().emit("getWinner",this.currentAuction.getWinner)
+        this.salleEnchereGateway.getServer().emit("endOfAuction",true)
+        this.currentAuction = undefined;
+        this.transitonAuction()
     }
-    //Lors de la fin de l'enchère, met à jours la base de données des produits et met les enchères en attente
-    endSession(){
-        this.logger.log("End session")
+    /**
+     * Fin de la session d'enchère détruit la room
+     */
+    public endSession(){
+        this.sessionEnchere = undefined;
+        this.salleEnchereGateway.getServer().emit("session",{id:this.sessionEnchere.id,notification:'ended session'})
     }
-
+    public async auctionTimer(){
+     const auctionTimer = setInterval(()=>{
+            this.salleEnchereGateway.getServer().emit("timeLeft",this.timer)
+            this.timer--
+            if(this.timer == 0){
+                this.logger.verbose("Auction ended")
+                clearInterval(auctionTimer)
+                this.endAuction()
+            }
+        },1000)
+    }
 }

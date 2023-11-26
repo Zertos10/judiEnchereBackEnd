@@ -13,10 +13,12 @@ export class EncheresService {
         return await this.encheresRepository.find();
     }
 
-    async getEnchere(_id: number): Promise<EnchereEntity> {
-        return await this.encheresRepository.find({
-            where: [{ "id": _id }]
-        })[0];
+    async getEnchere(_id: number): Promise<EnchereEntity|undefined> {
+        console.log("id:"+ _id)
+        return await this.encheresRepository.findOne({
+            where: { "id": _id },relations: {objets:true}
+        }).then((enchere) => { return Promise.resolve(enchere)})
+        .catch(()=>{return Promise.reject(undefined)});
     }
     async getCurrency(id: number): Promise<number> {
         return await this.encheresRepository.findOneBy({ id: id})

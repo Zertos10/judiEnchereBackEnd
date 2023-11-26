@@ -1,7 +1,8 @@
-import { Inject, Logger, forwardRef } from '@nestjs/common';
+import { Inject, Logger, UseGuards, forwardRef } from '@nestjs/common';
 import { ConnectedSocket, MessageBody, OnGatewayConnection, OnGatewayDisconnect, OnGatewayInit, SubscribeMessage, WebSocketGateway, WsResponse } from '@nestjs/websockets';
 import {Server,Socket} from 'socket.io';
 import { SalleEnchereService } from './salle-enchere.service';
+import { AuthGuard } from '@nestjs/passport';
 @WebSocketGateway({cors:'*'})
 export class SalleEnchereGateway implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect{
   constructor(@Inject(forwardRef(() => SalleEnchereService)) private salleEnchereService:SalleEnchereService){}
@@ -21,21 +22,25 @@ export class SalleEnchereGateway implements OnGatewayInit, OnGatewayConnection, 
 
   @SubscribeMessage('joinRoom')
   async handleJoinRoom(@ConnectedSocket() client :Socket,@MessageBody() data:{id:number}): Promise<WsResponse<string>> {
-    const checkUserIsInroom =  await this.checkIfUserIsInRoom(client);
+    const checkUserIsInroom =  await this.checkIfUserIsInRoom(client,data.id);
     if(checkUserIsInroom){
       return {event:"error",data:"User already in room"}
     }
     else{
-      client.join("room"/**A remplacer par room + roomId */);
       this.logger.log("Client joined room : "+client.id)
-      this.salleEnchereService.sendProductAuction(client)
-      return {event:"success",data:"User joined room"}
+      if(this.salleEnchereService.joinRoom(data.id,client)){
+        client.join(data.id.toString());
+        return {event:"success",data:"User joined room"}
+      }
+      else{
+        return {event:"error",data:"User not in room"}
+      }
     }
   }
   //Ajouter Auth() pour vérifier si l'utilisateur est connecté ou non et a déja rejoint la room
   @SubscribeMessage("leaveRoom")
-  async handleLeaveRoom(@ConnectedSocket() client :Socket): Promise<WsResponse<string>>{
-    const checkUserIsInroom = await this.checkIfUserIsInRoom(client)
+  async handleLeaveRoom(@ConnectedSocket() client :Socket,@MessageBody() data:{id:number}): Promise<WsResponse<string>>{
+    const checkUserIsInroom = await this.checkIfUserIsInRoom(client,data.id)
     if(checkUserIsInroom){
       client.leave("room"/**A remplacer par room + roomId */);
       this.logger.log("Client left room : "+client.id)
@@ -45,13 +50,14 @@ export class SalleEnchereGateway implements OnGatewayInit, OnGatewayConnection, 
       return {event:"error",data:"User not in room"}
     }
   }
+  @UseGuards(AuthGuard('jwt-admin'))
   @SubscribeMessage('addBid')
-  async handleAddBid(@ConnectedSocket() client :Socket,@MessageBody() data:{amount:number}): Promise<WsResponse> {
-    return this.salleEnchereService.addBid(data.amount).then((value)=>{return value}).catch((err)=>{return err})
+  async handleAddBid(@ConnectedSocket() client :Socket,@MessageBody() data:{amount:number}) {
+    // return this.salleEnchereService.addBid(data.amount).then((value)=>{return value}).catch((err)=>{return err})
   }
   getServer():Server{return this.server}
-  async checkIfUserIsInRoom(client:Socket):Promise<boolean>{
-    return this.server.to('room').fetchSockets().then((clients) => {
+  async checkIfUserIsInRoom(client:Socket,id:number):Promise<boolean>{
+    return this.server.to(id.toString()).fetchSockets().then((clients) => {
       return clients.some((clientA) => clientA.id === client.id);
     });
   }

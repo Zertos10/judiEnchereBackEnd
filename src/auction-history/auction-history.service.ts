@@ -57,6 +57,9 @@ export class AuctionHistoryService {
         "INNER JOIN enchere ON enchere.id = auction_history.idEnchere "+
         "WHERE auction_history.idEnchere = "+auctionId+";")
     }
+    async count(){
+        return await this.auctionHistoryRepository.count()
+    }
     /**
      *  Find last bidder of an auction
      * @param auctionId 
@@ -69,6 +72,13 @@ export class AuctionHistoryService {
         "INNER JOIN objet ON objet.idObject = auction_history.idObject "+
         "INNER JOIN enchere ON enchere.id = auction_history.idEnchere "+
         "WHERE auction_history.idEnchere = "+auctionId+" AND auction_history.statusAuctionHistory = 'LAST';")
+    }
+    /**
+     * Find the first bidder of an auction
+     */
+    async findFirstBidder(auctionId:number,objectId:number){
+        return await this.auctionHistoryRepository.query(""+
+        "SELECT idAuctionHistory FROM `auction_history` WHERE idObject ="+objectId+" AND idEnchere = "+auctionId+" AND statusAuctionHistory = 'FIRST';");
     }
     /**
      *  Change status of last bid to LAST
