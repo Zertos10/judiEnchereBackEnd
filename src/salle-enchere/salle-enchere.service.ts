@@ -51,7 +51,11 @@ export class SalleEnchereService {
         }
         else{
             this.nextAuction()
-            this.salleEnchereGateway.getServer().emit("session",{id:this.sessionEnchere.id,notification:'started session'})
+            this.salleEnchereGateway.getServer().emit("getNotification",{
+                type:"information",
+                title:"Session started",
+                message : "The session has started"
+            })
             return true
         }
         
@@ -88,6 +92,18 @@ export class SalleEnchereService {
             return false
         }
     }
+    public async addBid(montant:number,idUser:number){
+        const result = await this.currentAuction.setBid(montant,idUser)
+        this.logger.debug("result : "+result)
+        if(result){
+            this.salleEnchereGateway.getServer().emit("getBid",this.currentAuction.getBid)
+            this.salleEnchereGateway.getServer().emit("getNotification",{'type':'success','title':'Bid','message':'Your bid has been registered'})
+            this.logger.verbose("Bid added")
+            return Promise.resolve(result)
+        } else {
+            return Promise.reject(result)
+        }
+    }
     /**
      * Phase de transition entre deux enchères
      */
@@ -108,6 +124,11 @@ export class SalleEnchereService {
     public async endAuction(){
         this.salleEnchereGateway.getServer().emit("getWinner",this.currentAuction.getWinner)
         this.salleEnchereGateway.getServer().emit("endOfAuction",true)
+        this.salleEnchereGateway.getServer().emit("getNotification",{
+            type:"information",
+            title:"Auction ended",
+            message : this.currentAuction.getWinner+" has won the auction"+this.currentAuction.getProduct.name
+        })
         this.currentAuction = undefined;
         this.transitonAuction()
     }
@@ -116,7 +137,11 @@ export class SalleEnchereService {
      */
     public endSession(){
         this.sessionEnchere = undefined;
-        this.salleEnchereGateway.getServer().emit("session",{id:this.sessionEnchere.id,notification:'ended session'})
+        this.salleEnchereGateway.getServer().emit("getNotification",{
+            type:"information",
+            title:"Session ended",
+            message : "The session has ended"
+        })
     }
     public async auctionTimer(){
      const auctionTimer = setInterval(()=>{

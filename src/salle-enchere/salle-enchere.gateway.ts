@@ -22,7 +22,7 @@ export class SalleEnchereGateway implements OnGatewayInit, OnGatewayConnection, 
 
   @SubscribeMessage('joinRoom')
   async handleJoinRoom(@ConnectedSocket() client :Socket,@MessageBody() data:{id:number}): Promise<WsResponse<string>> {
-    const checkUserIsInroom =  await this.checkIfUserIsInRoom(client,data.id);
+    const checkUserIsInroom =  true
     if(checkUserIsInroom){
       return {event:"error",data:"User already in room"}
     }
@@ -40,7 +40,7 @@ export class SalleEnchereGateway implements OnGatewayInit, OnGatewayConnection, 
   //Ajouter Auth() pour vérifier si l'utilisateur est connecté ou non et a déja rejoint la room
   @SubscribeMessage("leaveRoom")
   async handleLeaveRoom(@ConnectedSocket() client :Socket,@MessageBody() data:{id:number}): Promise<WsResponse<string>>{
-    const checkUserIsInroom = await this.checkIfUserIsInRoom(client,data.id)
+    const checkUserIsInroom = true//await this.checkIfUserIsInRoom(client,data.id)
     if(checkUserIsInroom){
       client.leave("room"/**A remplacer par room + roomId */);
       this.logger.log("Client left room : "+client.id)
@@ -50,15 +50,22 @@ export class SalleEnchereGateway implements OnGatewayInit, OnGatewayConnection, 
       return {event:"error",data:"User not in room"}
     }
   }
-  @UseGuards(AuthGuard('jwt-admin'))
+
   @SubscribeMessage('addBid')
-  async handleAddBid(@ConnectedSocket() client :Socket,@MessageBody() data:{amount:number}) {
-    // return this.salleEnchereService.addBid(data.amount).then((value)=>{return value}).catch((err)=>{return err})
+  async handleAddBid(@ConnectedSocket() client :Socket,@MessageBody() data:{amount:number,idUser:number}) {
+    this.logger.log("Client added bid : "+client.id)
+    return this.salleEnchereService.addBid(data.amount,data.idUser)
+    .then((value)=>{
+      client.emit("getNotification",{type:"success",title:"Bid added",message:"Your bid has been added"})
+      return value})
+    .catch((err)=>{
+      client.emit("getNotification",{type:"error",title:"Bid not added",message:"Your bid has not been added "+err})
+      return err})
   }
   getServer():Server{return this.server}
-  async checkIfUserIsInRoom(client:Socket,id:number):Promise<boolean>{
-    return this.server.to(id.toString()).fetchSockets().then((clients) => {
-      return clients.some((clientA) => clientA.id === client.id);
-    });
-  }
+  // async checkIfUserIsInRoom(client:Socket,id:number):Promise<boolean>{
+  //   return this.server.to(id.toString()).fetchSockets().then((clients) => {
+  //     return clients.some((clientA) => clientA.id === client.id);
+  //   });
+  // }
 }

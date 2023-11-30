@@ -38,24 +38,34 @@ export class Auction {
      * @param bid 
      * @returns 
      */
-    public setBid(bid:number,user:UserEntity){
+    public async setBid(bid:number,idUser:number){
+        const user = await this.usersService.getUser(idUser).then((value)=>{
+            return value
+        }).catch((error)=>{
+            return AuctionError.USER_NOT_FOUND
+        })
+        if(!(user instanceof UserEntity)){
+            return Promise.reject(AuctionError.USER_NOT_FOUND);
+        }
         if(bid > this.bid){
-            this.bid = bid
+            this.bid += bid
             if(this.checkBid(user)){
                 this.archiveBidHistory(user,bid)
             }
-            return true
+            else{
+                return Promise.reject(AuctionError.BID_TOO_LOW)
+            }
+            return Promise.resolve(this.bid)
         }else{
-            return false
+            return Promise.reject(AuctionError.BID_NOT_AUTHORIZED)
         }
     }
     /**
      * Verifie si l'utilisateur peut enchérir
      * @param user  Utilisateur qui souhaite enchérir
      */
-    private checkBid(user:UserEntity):boolean{
+    private checkBid(user:UserEntity){
         if(user.payment.balancePayment < this.bid){
-            this.errorState = AuctionError.BID_TOO_LOW;
             return false;
         }
         return true;
